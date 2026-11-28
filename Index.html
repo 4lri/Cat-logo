@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Catálogo Online</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --card: #181818;
+      --card-border: #2a2a2a;
+      --accent: #e58325;
+      --accent-soft: rgba(229, 131, 37, 0.15);
+      --text: #f3f3f3;
+      --muted: #9a9a9a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    
+    /* Header */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; border-bottom: 1px solid var(--card-border);
+      position: sticky; top: 0; background: rgba(15,15,15,0.95); z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--accent);
+      display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--accent);
+    }
+    .brand h1 { font-size: 16px; color: var(--accent); letter-spacing: 0.5px; }
+    .brand p { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: var(--card); border: 1px solid var(--card-border); color: var(--text);
+      width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; position: relative; font-size: 16px;
+    }
+    .badge {
+      position: absolute; top: -5px; right: -5px; background: var(--accent); color: #000;
+      font-size: 11px; font-weight: bold; width: 18px; height: 18px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Categorías */
+    .categories {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 14px 16px 8px;
+    }
+    .cat-card {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 12px;
+      padding: 12px 6px; text-align: center; cursor: pointer; transition: 0.2s;
+    }
+    .cat-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .cat-card .icon { font-size: 20px; margin-bottom: 4px; }
+    .cat-card .name { font-size: 12px; font-weight: 600; }
+    .cat-card.active .name { color: var(--accent); }
+    .cat-card .count { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* Buscador */
+    .search-box { padding: 8px 16px; }
+    .search-box input {
+      width: 100%; background: var(--card); border: 1px solid var(--card-border);
+      padding: 12px 14px; border-radius: 10px; color: var(--text); font-size: 14px; outline: none;
+    }
+    .search-box input:focus { border-color: var(--accent); }
+
+    /* Grid de Productos */
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 12px; padding: 10px 16px;
+    }
+    .product-card {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .img-wrap { position: relative; aspect-ratio: 1/1; background: #222; }
+    .img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .tag-num {
+      position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.7);
+      color: var(--accent); font-size: 11px; font-weight: bold; padding: 2px 7px; border-radius: 6px;
+    }
+    .tag-stock {
+      position: absolute; top: 8px; left: 36px; background: #d4a024;
+      color: #000; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+    }
+    .fav-btn {
+      position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.5); border: none;
+      color: #fff; width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+    }
+    .fav-btn.active { color: #ff4d4d; }
+
+    /* Miniaturas */
+    .thumbs { display: flex; gap: 6px; padding: 8px 10px 0; }
+    .thumbs img {
+      width: 32px; height: 32px; border-radius: 6px; object-fit: cover;
+      border: 1.5px solid transparent; cursor: pointer; opacity: 0.7;
+    }
+    .thumbs img.selected { border-color: var(--accent); opacity: 1; }
+
+    /* Info y Precio */
+    .info { padding: 8px 10px 12px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; }
+    .title { font-size: 13px; font-weight: 600; line-height: 1.3; margin-bottom: 10px; }
+    .bottom-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .price { color: var(--accent); font-weight: 700; font-size: 15px; }
+    .add-btn {
+      background: var(--accent); color: #000; border: none; padding: 6px 10px;
+      border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+
+    /* Modal Carrito */
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      z-index: 50; justify-content: center; align-items: flex-end;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: var(--card); width: 100%; max-width: 480px; border-radius: 20px 20px 0 0;
+      padding: 20px; max-height: 85vh; overflow-y: auto;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .cart-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--card-border); font-size: 13px;
+    }
+    .qty-controls button {
+      background: #2b2b2b; color: #fff; border: none; width: 24px; height: 24px;
+      border-radius: 6px; cursor: pointer; margin: 0 4px;
+    }
+    .whatsapp-btn {
+      width: 100%; background: #25D366; color: #000; border: none; padding: 14px;
+      border-radius: 12px; font-weight: bold; font-size: 15px; margin-top: 16px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo">TD</div>
+      <div>
+        <h1>TU TIENDA VARIADA</h1>
+        <p>Catálogo Digital</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="toggleFavFilter()" title="Favoritos">♡</button>
+      <button class="icon-btn" onclick="openCart()" title="Carrito">
+        🛒 <span class="badge" id="cart-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="categories" id="categories-container"></div>
+
+  <div class="search-box">
+    <input type="text" id="search-input" placeholder="Buscar por código, nombre, color..." oninput="renderProducts()" />
+  </div>
+
+  <div class="grid" id="products-grid"></div>
+
+  <!-- Modal Carrito -->
+  <div class="modal" id="cart-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Tu Pedido</h3>
+        <button onclick="closeCart()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+      </div>
+      <div id="cart-items"></div>
+      <div style="margin-top:14px; display:flex; justify-content:space-between; font-weight:bold; font-size:16px;">
+        <span>Total estimado:</span>
+        <span id="cart-total" style="color:var(--accent);">$0.00</span>
+      </div>
+      <button class="whatsapp-btn" onclick="sendWhatsApp()">📲 Enviar pedido por WhatsApp</button>
+    </div>
+  </div>
+
+<script>
+  // ==========================================
+  // 1. CONFIGURACIÓN DE TU TIENDA (EDITA AQUÍ)
+  // ==========================================
+  const TELEFONO_WHATSAPP = "584120000000"; // Pon tu número con código de país, sin '+' ni espacios
+
+  const CATEGORIAS = [
+    { id: "todos", nombre: "Todos", icono: "📦" },
+    { id: "tecnologia", nombre: "Tecnología", icono: "🎧" },
+    { id: "hogar", nombre: "Hogar", icono: "🏠" },
+    { id: "accesorios", nombre: "Accesorios", icono: "⌚" }
+  ];
+
+  const PRODUCTOS = [
+    {
+      id: 1,
+      codigo: "TEC-01",
+      nombre: "Audífonos Inalámbricos Pro",
+      categoria: "tecnologia",
+      precio: 25.00,
+      stock: 2, // Si es <= 3 mostrará etiqueta "¡Últimas X!"
+      imagenes: [
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500",
+        "https://images.unsplash.com/photo-1583394838336-acd977736f90?w=500"
+      ]
+    },
+    {
+      id: 2,
+      codigo: "ACC-05",
+      nombre: "Reloj Inteligente Deportivo",
+      categoria: "accesorios",
+      precio: 35.00,
+      stock: 1,
+      imagenes: [
+        "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500",
+        "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=500"
+      ]
+    },
+    {
+      id: 3,
+      codigo: "HOG-12",
+      nombre: "Lámpara LED Escritorio",
+      categoria: "hogar",
+      precio: 18.50,
+      stock: 10,
+      imagenes: [
+        "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500"
+      ]
+    },
+    {
+      id: 4,
+      codigo: "TEC-08",
+      nombre: "Altavoz Bluetooth Portátil",
+      categoria: "tecnologia",
+      precio: 40.00,
+      stock: 5,
+      imagenes: [
+        "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500"
+      ]
+    }
+  ];
+
+  // ==========================================
+  // 2. LÓGICA DEL CATÁLOGO (NO NECESITAS TOCAR)
+  // ==========================================
+  let activeCategory = "todos";
+  let onlyFavorites = false;
+  let favorites = JSON.parse(localStorage.getItem("favs") || "[]");
+  let cart = [];
+
+  function renderCategories() {
+    const container = document.getElementById("categories-container");
+    container.innerHTML = CATEGORIAS.map(cat => {
+      const count = cat.id === "todos"
+        ? PRODUCTOS.length
+        : PRODUCTOS.filter(p => p.categoria === cat.id).length;
+      return `
+        <div class="cat-card ${activeCategory === cat.id ? 'active' : ''}" onclick="selectCategory('${cat.id}')">
+          <div class="icon">${cat.icono}</div>
+          <div class="name">${cat.nombre}</div>
+          <div class="count">${count} productos</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function selectCategory(id) {
+    activeCategory = id;
+    onlyFavorites = false;
+    renderCategories();
+    renderProducts();
+  }
+
+  function toggleFavFilter() {
+    onlyFavorites = !onlyFavorites;
+    renderProducts();
+  }
+
+  function toggleFav(id) {
+    if (favorites.includes(id)) favorites = favorites.filter(f => f !== id);
+    else favorites.push(id);
+    localStorage.setItem("favs", JSON.stringify(favorites));
+    renderProducts();
+  }
+
+  function changeThumb(prodId, imgUrl, el) {
+    document.getElementById(`main-img-${prodId}`).src = imgUrl;
+    el.parentElement.querySelectorAll("img").forEach(i => i.classList.remove("selected"));
+    el.classList.add("selected");
+  }
+
+  function renderProducts() {
+    const query = document.getElementById("search-input").value.toLowerCase();
+    const grid = document.getElementById("products-grid");
+
+    const filtered = PRODUCTOS.filter(p => {
+      const matchCat = activeCategory === "todos" || p.categoria === activeCategory;
+      const matchFav = !onlyFavorites || favorites.includes(p.id);
+      const matchText = p.nombre.toLowerCase().includes(query) || p.codigo.toLowerCase().includes(query);
+      return matchCat && matchFav && matchText;
+    });
+
+    grid.innerHTML = filtered.map((p, index) => `
+      <div class="product-card">
+        <div class="img-wrap">
+          <span class="tag-num">${index + 1}</span>
+          ${p.stock <= 3 ? `<span class="tag-stock">¡Últimas ${p.stock}!</span>` : ''}
+          <button class="fav-btn ${favorites.includes(p.id) ? 'active' : ''}" onclick="toggleFav(${p.id})">♥</button>
+          <img id="main-img-${p.id}" src="${p.imagenes[0]}" alt="${p.nombre}">
+        </div>
+        ${p.imagenes.length > 1 ? `
+          <div class="thumbs">
+            ${p.imagenes.map((img, i) => `
+              <img src="${img}" class="${i === 0 ? 'selected' : ''}" onclick="changeThumb(${p.id}, '${img}', this)">
+            `).join("")}
+          </div>
+        ` : ''}
+        <div class="info">
+          <div class="title">${p.nombre}</div>
+          <div class="bottom-row">
+            <span class="price">$${p.precio.toFixed(2)}</span>
+            <button class="add-btn" onclick="addToCart(${p.id})">+ Agregar</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function addToCart(id) {
+    const prod = PRODUCTOS.find(p => p.id === id);
+    const existing = cart.find(item => item.id === id);
+    if (existing) existing.qty++;
+    else cart.push({ ...prod, qty: 1 });
+    updateCartBadge();
+  }
+
+  function updateCartBadge() {
+    const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+    document.getElementById("cart-count").innerText = totalItems;
+  }
+
+  function openCart() {
+    renderCart();
+    document.getElementById("cart-modal").classList.add("open");
+  }
+
+  function closeCart() {
+    document.getElementById("cart-modal").classList.remove("open");
+  }
+
+  function changeQty(id, delta) {
+    const item = cart.find(i => i.id === id);
+    if (!item) return;
+    item.qty += delta;
+    if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+    updateCartBadge();
+    renderCart();
+  }
+
+  function renderCart() {
+    const container = document.getElementById("cart-items");
+    if (cart.length === 0) {
+      container.innerHTML = "<p style='color:var(--muted);text-align:center;padding:20px 0;'>Tu carrito está vacío.</p>";
+      document.getElementById("cart-total").innerText = "$0.00";
+      return;
+    }
+    let total = 0;
+    container.innerHTML = cart.map(item => {
+      total += item.precio * item.qty;
+      return `
+        <div class="cart-item">
+          <div>
+            <strong>${item.nombre}</strong><br>
+            <small style="color:var(--muted);">$${item.precio.toFixed(2)} c/u</small>
+          </div>
+          <div class="qty-controls">
+            <button onclick="changeQty(${item.id}, -1)">-</button>
+            <span>${item.qty}</span>
+            <button onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+    document.getElementById("cart-total").innerText = `$${total.toFixed(2)}`;
+  }
+
+  function sendWhatsApp() {
+    if (cart.length === 0) return;
+    let msg = "Hola, me gustaría hacer el siguiente pedido:%0A%0A";
+    let total = 0;
+    cart.forEach(item => {
+      const sub = item.precio * item.qty;
+      total += sub;
+      msg += `▪ ${item.qty}x ${item.nombre} ($${sub.toFixed(2)})%0A`;
+    });
+    msg += `%0A*Total estimado: $${total.toFixed(2)}*`;
+    window.open(`https://wa.me/${TELEFONO_WHATSAPP}?text=${msg}`, "_blank");
+  }
+
+  renderCategories();
+  renderProducts();
+</script>
+</body>
+</html>
